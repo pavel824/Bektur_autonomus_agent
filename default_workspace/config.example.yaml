@@ -1,0 +1,29 @@
+# LLM provider configuration
+llm:
+  provider: openrouter              # Options: openrouter, openai, ollama, groq
+  model: qwen/qwen3.6-plus:free     # OpenRouter free model
+  apiKey: sk-or-v1-YOUR-KEY-HERE    # Get from https://openrouter.ai/
+  apiBase: null                     # Leave null for auto-detection
+  temperature: 0.7
+  maxTokens: 2048
+
+name: "Assistant"
+description: "A helpful AI assistant with tools"
+defaultAgent: "assistant"
+
+# Example configurations:
+
+# OpenRouter (FREE - recommended)
+# provider: openrouter
+# model: qwen/qwen3.6-plus:free
+# apiKey: sk-or-v1-... (from https://openrouter.ai/)
+
+# OpenAI (PAID)
+# provider: openai
+# model: gpt-4
+# apiKey: sk-... (from https://platform.openai.com/)
+
+# Ollama (LOCAL - free, self-hosted)
+# provider: ollama
+# model: llama2
+# apiBase: http://localhost:11434/api
