@@ -43,6 +43,7 @@ npm run dev
 - `skill` - Load and use available skills
 - `web_search` - Search the web for information
 - `web_read` - Read content from URLs
+- `web_serve` - Serve files via local HTTP server and open in browser
 
 ### Available Commands
 
