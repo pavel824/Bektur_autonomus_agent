@@ -259,6 +259,10 @@ export class Agent {
     return this.eventBus;
   }
 
+  getToolManager(): ToolManager {
+    return this.tools;
+  }
+
   getName(): string {
     return this.name;
   }

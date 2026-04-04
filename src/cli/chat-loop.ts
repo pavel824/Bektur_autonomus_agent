@@ -2,11 +2,13 @@ import readline from "readline";
 import chalk from "chalk";
 import { Logger } from "../utils/logger.js";
 import { Agent } from "../core/agent.js";
+import { BashTool } from "../tools/index.js";
 
 export class ChatLoop {
   private agent: Agent;
   private rl: readline.Interface;
   private isRunning = false;
+  private bashTool: BashTool | null = null;
 
   constructor(agent: Agent) {
     this.agent = agent;
@@ -14,6 +16,11 @@ export class ChatLoop {
       input: process.stdin,
       output: process.stdout,
     });
+    // Get BashTool from agent's tool manager
+    const bashTool = agent.getToolManager().getTool("bash");
+    if (bashTool instanceof BashTool) {
+      this.bashTool = bashTool;
+    }
   }
 
   private getUserInput(): Promise<string> {
@@ -53,6 +60,9 @@ export class ChatLoop {
         case "thinking":
           this.handleThinkingCommand(args);
           return false;
+        case "ps":
+          this.handleProcessCommand(args);
+          return false;
         case "help":
           this.displayHelp();
           return false;
@@ -62,6 +72,39 @@ export class ChatLoop {
       }
     }
     return false;
+  }
+
+  private handleProcessCommand(args: string[]): void {
+    if (!this.bashTool) {
+      Logger.warn("Bash tool not available");
+      return;
+    }
+
+    const subcommand = args[0]?.toLowerCase();
+
+    if (subcommand === "list" || !subcommand) {
+      const processes = this.bashTool.getBackgroundProcesses();
+      if (processes.length === 0) {
+        Logger.info("No background processes running");
+      } else {
+        console.log(chalk.blue("\n=== Background Processes ==="));
+        processes.forEach((p) => {
+          console.log(`  [${p.processId}] PID: ${p.pid} | Runtime: ${p.runtime}`);
+          console.log(`      ${p.command}`);
+        });
+        console.log(chalk.blue("============================\n"));
+      }
+    } else if (subcommand === "kill") {
+      const processId = parseInt(args[1], 10);
+      if (isNaN(processId)) {
+        Logger.warn("Usage: /ps kill <process_id>");
+        return;
+      }
+      const result = this.bashTool.killBackgroundProcess(processId);
+      Logger.info(result);
+    } else {
+      Logger.warn("Usage: /ps [list|kill <id>]");
+    }
   }
 
   private handleThinkingCommand(args: string[]): void {
@@ -137,6 +180,8 @@ export class ChatLoop {
 /snapshot load <i> - Load snapshot by index
 /thinking on       - Enable AI thinking visualization 🧠
 /thinking off      - Disable AI thinking visualization
+/ps                - List running background processes
+/ps kill <id>      - Kill a background process by ID
 /quit              - Exit the chat
 ━━━━━━━━━━━━━━━━━━━━━━━`)
     );
