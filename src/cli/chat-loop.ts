@@ -63,6 +63,9 @@ export class ChatLoop {
         case "ps":
           this.handleProcessCommand(args);
           return false;
+        case "music":
+          this.handleMusicCommand(args);
+          return false;
         case "help":
           this.displayHelp();
           return false;
@@ -72,6 +75,39 @@ export class ChatLoop {
       }
     }
     return false;
+  }
+
+  private async handleMusicCommand(args: string[]): Promise<void> {
+    if (args.length === 0) {
+      // List music
+      try {
+        const result = await this.agent.getToolManager().executeTool("music", {
+          filePath: "",
+          action: "list",
+        });
+        console.log(result);
+      } catch (error) {
+        Logger.error(`Failed to list music: ${error}`);
+      }
+    } else if (args[0]?.toLowerCase() === "stop") {
+      const processId = parseInt(args[1], 10);
+      if (isNaN(processId)) {
+        Logger.warn("Usage: /music stop <process_id>");
+        return;
+      }
+      try {
+        const result = await this.agent.getToolManager().executeTool("music", {
+          filePath: "",
+          action: "stop",
+          processId,
+        });
+        console.log(result);
+      } catch (error) {
+        Logger.error(`Failed to stop music: ${error}`);
+      }
+    } else {
+      Logger.warn("Usage: /music [list|stop <id>]");
+    }
   }
 
   private handleProcessCommand(args: string[]): void {
@@ -182,6 +218,8 @@ export class ChatLoop {
 /thinking off      - Disable AI thinking visualization
 /ps                - List running background processes
 /ps kill <id>      - Kill a background process by ID
+/music             - List currently playing music
+/music stop <id>   - Stop playing music by ID
 /quit              - Exit the chat
 ━━━━━━━━━━━━━━━━━━━━━━━`)
     );

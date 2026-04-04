@@ -8,6 +8,7 @@ import { EventBus } from "./core/eventbus.js";
 import { ReadTool, WriteTool, BashTool, WebServerTool } from "./tools/index.js";
 import { SkillTool } from "./tools/skill.js";
 import { WebSearchTool, WebReadTool } from "./tools/web.js";
+import { MusicTool } from "./tools/music.js";
 import { ChatLoop } from "./cli/chat-loop.js";
 import { Logger } from "./utils/logger.js";
 
@@ -18,17 +19,31 @@ const SYSTEM_PROMPT = `You are a helpful AI assistant. You have access to tools 
 - Search the web for information
 - Read content from URLs
 - Serve files via local web server and open in browser
+- Play music files in background
+
+IMPORTANT - Music Playback:
+ALWAYS use the 'music' tool to play music files:
+- Tool: music with action: 'play' and filePath
+- This automatically handles background execution
+- No need to use bash for music players
+- Users can check /ps or /music list to see what's playing
 
 IMPORTANT - Command Execution Guidelines:
 For long-running processes (music players, servers, services), ALWAYS use background mode:
 - Set background: true in bash command parameters
 - This prevents blocking and allows the process to run independently
 - You'll get a Process ID immediately without waiting
+- NEVER try to check if a process is running with ps/grep - just report that it's running
+
+NEVER do these things:
+- Don't run 'ps aux | grep' to check processes - use /ps command instead
+- Don't try to install packages with pacman/apt/brew - not safe
+- Don't use sudo for anything
+- Don't try to verify music player is installed - just try to play
 
 Examples of commands that should run in background:
-- Music/audio players: mpv, vlc, ffplay
-- Servers: http-server, python -m http.server
-- System services: systemctl, background tasks
+- Web servers: http-server, python -m http.server
+- System services: systemctl start (if allowed)
 - Any process that shouldn't block the agent
 
 Examples of commands that should run synchronously:
@@ -109,6 +124,7 @@ async function main() {
     toolManager.registerTool(new WebSearchTool());
     toolManager.registerTool(new WebReadTool());
     toolManager.registerTool(new WebServerTool());
+    toolManager.registerTool(new MusicTool());
 
     Logger.debug(`Registered tools: ${toolManager.listTools().join(", ")}`);;
 
