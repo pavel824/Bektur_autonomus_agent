@@ -5,7 +5,7 @@ import { ToolManager } from "./tools/manager.js";
 import { PersistenceManager } from "./core/persistence.js";
 import { SkillLoader } from "./core/skill-loader.js";
 import { EventBus } from "./core/eventbus.js";
-import { ReadTool, WriteTool, BashTool } from "./tools/index.js";
+import { ReadTool, WriteTool, BashTool, WebServerTool } from "./tools/index.js";
 import { SkillTool } from "./tools/skill.js";
 import { WebSearchTool, WebReadTool } from "./tools/web.js";
 import { ChatLoop } from "./cli/chat-loop.js";
@@ -17,6 +17,7 @@ const SYSTEM_PROMPT = `You are a helpful AI assistant. You have access to tools 
 - Load and use specialized skills
 - Search the web for information
 - Read content from URLs
+- Serve files via local web server and open in browser
 
 Be concise but thorough in your responses. Use tools when appropriate to complete tasks.`;
 
@@ -90,8 +91,9 @@ async function main() {
     toolManager.registerTool(new SkillTool(skillLoader));
     toolManager.registerTool(new WebSearchTool());
     toolManager.registerTool(new WebReadTool());
+    toolManager.registerTool(new WebServerTool());
 
-    Logger.debug(`Registered tools: ${toolManager.listTools().join(", ")}`);
+    Logger.debug(`Registered tools: ${toolManager.listTools().join(", ")}`);;
 
     // Create agent with persistence and event bus
     const agent = new Agent(

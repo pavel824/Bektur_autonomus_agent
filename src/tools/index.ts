@@ -109,3 +109,5 @@ export class BashTool extends BaseTool {
     }
   }
 }
+
+export { WebServerTool } from "./web-server.js";
