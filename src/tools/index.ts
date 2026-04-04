@@ -1,5 +1,6 @@
 import fs from "fs/promises";
 import path from "path";
+import { execSync, spawn } from "child_process";
 import { BaseTool } from "./base.js";
 import { Logger } from "../utils/logger.js";
 
@@ -120,8 +121,6 @@ export class BashTool extends BaseTool {
 
   private executeSync(command: string, timeoutSeconds: number): string {
     try {
-      const { execSync } = require("child_process");
-      
       const output = execSync(command, {
         encoding: "utf-8",
         maxBuffer: 10 * 1024 * 1024,
@@ -142,15 +141,13 @@ export class BashTool extends BaseTool {
 
   private executeBackground(command: string): string {
     try {
-      const { spawn } = require("child_process");
-      
       // Run command in background shell
       const child = spawn("bash", ["-c", command], {
         detached: true,
         stdio: "ignore",
       });
 
-      const pid = child.pid;
+      const pid = child.pid || 0;
       const processId = this.processIdCounter++;
 
       // Store process info
@@ -191,7 +188,6 @@ export class BashTool extends BaseTool {
     }
 
     try {
-      const { execSync } = require("child_process");
       execSync(`kill -9 ${info.pid}`);
       this.backgroundProcesses.delete(processId);
       return `Process ${processId} (PID: ${info.pid}) killed`;
