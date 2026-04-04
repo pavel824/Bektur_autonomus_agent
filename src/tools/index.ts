@@ -1,5 +1,6 @@
 import fs from "fs/promises";
 import path from "path";
+import os from "os";
 import { execSync, spawn } from "child_process";
 import { BaseTool } from "./base.js";
 import { Logger } from "../utils/logger.js";
@@ -19,10 +20,15 @@ export class ReadTool extends BaseTool {
   };
 
   async execute(args: Record<string, any>): Promise<string> {
-    const { path: filePath } = args;
+    let { path: filePath } = args;
 
     if (!filePath) {
       throw new Error("Path is required");
+    }
+
+    // Expand ~ to home directory
+    if (filePath.startsWith("~")) {
+      filePath = filePath.replace("~", os.homedir());
     }
 
     try {
@@ -60,10 +66,15 @@ export class WriteTool extends BaseTool {
   };
 
   async execute(args: Record<string, any>): Promise<string> {
-    const { path: filePath, content } = args;
+    let { path: filePath, content } = args;
 
     if (!filePath || content === undefined) {
       throw new Error("Path and content are required");
+    }
+
+    // Expand ~ to home directory
+    if (filePath.startsWith("~")) {
+      filePath = filePath.replace("~", os.homedir());
     }
 
     try {

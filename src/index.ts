@@ -9,6 +9,7 @@ import { ReadTool, WriteTool, BashTool, WebServerTool } from "./tools/index.js";
 import { SkillTool } from "./tools/skill.js";
 import { WebSearchTool, WebReadTool } from "./tools/web.js";
 import { MusicTool } from "./tools/music.js";
+import { MusicSearchTool } from "./tools/music-search.js";
 import { ChatLoop } from "./cli/chat-loop.js";
 import { Logger } from "./utils/logger.js";
 
@@ -20,13 +21,20 @@ const SYSTEM_PROMPT = `You are a helpful AI assistant. You have access to tools 
 - Read content from URLs
 - Serve files via local web server and open in browser
 - Play music files in background
+- Search and download music from YouTube
 
-IMPORTANT - Music Playback:
-ALWAYS use the 'music' tool to play music files:
-- Tool: music with action: 'play' and filePath
-- This automatically handles background execution
-- No need to use bash for music players
-- Users can check /ps or /music list to see what's playing
+IMPORTANT - Music Discovery & Playback:
+When user asks to play a song:
+1. FIRST check if file exists in ~/Music directory using read tool
+2. If not found, use music_search tool with action: 'search' and query string
+3. Once downloaded/found, use music tool with action: 'play' and filePath
+4. Report the song name and that it's now playing
+
+Music search tool:
+- Parameters: query (string: song or artist name), action (string: 'search' or 'list')
+- Returns downloaded file path or list of available music
+- Example queries: "Eminem - Till I Collapse", "Pink Floyd Comfortably Numb", "Matador song"
+- Works with YouTube searches - will download best quality MP3
 
 IMPORTANT - Command Execution Guidelines:
 For long-running processes (music players, servers, services), ALWAYS use background mode:
@@ -40,6 +48,7 @@ NEVER do these things:
 - Don't try to install packages with pacman/apt/brew - not safe
 - Don't use sudo for anything
 - Don't try to verify music player is installed - just try to play
+- Don't try to check if music_search tool is available - just use it
 
 Examples of commands that should run in background:
 - Web servers: http-server, python -m http.server
@@ -125,6 +134,7 @@ async function main() {
     toolManager.registerTool(new WebReadTool());
     toolManager.registerTool(new WebServerTool());
     toolManager.registerTool(new MusicTool());
+    toolManager.registerTool(new MusicSearchTool());
 
     Logger.debug(`Registered tools: ${toolManager.listTools().join(", ")}`);;
 

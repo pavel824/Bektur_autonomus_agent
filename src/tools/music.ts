@@ -56,9 +56,15 @@ export class MusicTool extends BaseTool {
   }
 
   private playMusic(filePath: string): string {
+    // Expand ~ to home directory
+    let expandedPath = filePath;
+    if (filePath.startsWith("~")) {
+      expandedPath = filePath.replace("~", os.homedir());
+    }
+
     // Validate file
-    if (!fs.existsSync(filePath)) {
-      return `Music file not found: ${filePath}`;
+    if (!fs.existsSync(expandedPath)) {
+      return `Music file not found: ${expandedPath}`;
     }
 
     // Try different players in order of preference
@@ -71,31 +77,44 @@ export class MusicTool extends BaseTool {
       { cmd: "aplay", args: [] },
     ];
 
+    let lastError = "";
+
     for (const player of players) {
-      const child = spawn(player.cmd, [...player.args, filePath], {
-        detached: true,
-        stdio: "ignore",
-      });
-
-      if (child.pid) {
-        const processId = this.processIdCounter++;
-
-        this.musicProcesses.set(processId, {
-          processId,
-          pid: child.pid,
-          filePath,
-          startTime: Date.now(),
-          process: child,
+      try {
+        const child = spawn(player.cmd, [...player.args, expandedPath], {
+          detached: true,
+          stdio: "ignore",
         });
 
-        child.unref();
+        // Handle spawn errors (player not found, permission denied, etc)
+        child.on("error", (err: any) => {
+          Logger.debug(`Player ${player.cmd} error: ${err.message}`);
+        });
 
-        const fileName = path.basename(filePath);
-        return `🎵 Now playing: ${fileName}\n[Player: ${player.cmd}, Process ID: ${processId}, PID: ${child.pid}]\n\nUse /ps to see background processes`;
+        if (child.pid) {
+          const processId = this.processIdCounter++;
+
+          this.musicProcesses.set(processId, {
+            processId,
+            pid: child.pid,
+            filePath: expandedPath,
+            startTime: Date.now(),
+            process: child,
+          });
+
+          child.unref();
+
+          const fileName = path.basename(expandedPath);
+          return `🎵 Now playing: ${fileName}\n[Player: ${player.cmd}, Process ID: ${processId}]\n\nUse /music stop ${processId} to stop`;
+        }
+      } catch (error: any) {
+        lastError = error.message;
+        Logger.debug(`Failed to spawn ${player.cmd}: ${error.message}`);
+        continue;
       }
     }
 
-    return `Could not find any music player. Tried: ${players.map((p) => p.cmd).join(", ")}`;
+    return `❌ Could not find any music player installed.\nTried: ${players.map((p) => p.cmd).join(", ")}\nLast error: ${lastError}`;
   }
 
   private stopMusic(processId: number): string {
