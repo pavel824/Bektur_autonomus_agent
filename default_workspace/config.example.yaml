@@ -6,6 +6,7 @@ llm:
   apiBase: null                     # Leave null for auto-detection
   temperature: 0.7
   maxTokens: 2048
+  enableThinking: false             # Set to true to see AI thinking process (requires Claude 3.7+)
 
 name: "Assistant"
 description: "A helpful AI assistant with tools"
@@ -18,10 +19,17 @@ defaultAgent: "assistant"
 # model: qwen/qwen3.6-plus:free
 # apiKey: sk-or-v1-... (from https://openrouter.ai/)
 
-# OpenAI (PAID)
+# OpenAI (PAID) - with thinking visualization
 # provider: openai
-# model: gpt-4
+# model: gpt-4-o
 # apiKey: sk-... (from https://platform.openai.com/)
+# enableThinking: true
+
+# Claude via OpenRouter (with extended thinking)
+# provider: openrouter
+# model: anthropic/claude-opus-4-1
+# apiKey: sk-or-v1-... (from https://openrouter.ai/)
+# enableThinking: true
 
 # Ollama (LOCAL - free, self-hosted)
 # provider: ollama

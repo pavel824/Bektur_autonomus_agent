@@ -50,6 +50,9 @@ export class ChatLoop {
         case "snapshot":
           this.handleSnapshotCommand(args);
           return false;
+        case "thinking":
+          this.handleThinkingCommand(args);
+          return false;
         case "help":
           this.displayHelp();
           return false;
@@ -59,6 +62,31 @@ export class ChatLoop {
       }
     }
     return false;
+  }
+
+  private handleThinkingCommand(args: string[]): void {
+    if (args.length === 0) {
+      const enabled = this.agent.isThinkingEnabled();
+      Logger.info(`Thinking process is currently ${enabled ? "ENABLED" : "DISABLED"}`);
+      return;
+    }
+
+    const subcommand = args[0]?.toLowerCase();
+
+    if (subcommand === "on" || subcommand === "enable") {
+      this.agent.enableThinking(true);
+      Logger.success("✅ Thinking process ENABLED - AI will show its reasoning");
+      Logger.info(
+        "The agent will display: 💭 reasoning, 🔍 analysis, ✨ decisions, 📋 planning"
+      );
+    } else if (subcommand === "off" || subcommand === "disable") {
+      this.agent.enableThinking(false);
+      Logger.success("❌ Thinking process DISABLED - normal mode");
+    } else {
+      Logger.warn(
+        "Usage: /thinking [on|off|enable|disable] - Toggle AI thinking visualization"
+      );
+    }
   }
 
   private async handleSnapshotCommand(args: string[]): Promise<void> {
@@ -107,6 +135,8 @@ export class ChatLoop {
 /snapshot save     - Save current conversation snapshot
 /snapshot list     - List all snapshots
 /snapshot load <i> - Load snapshot by index
+/thinking on       - Enable AI thinking visualization 🧠
+/thinking off      - Disable AI thinking visualization
 /quit              - Exit the chat
 ━━━━━━━━━━━━━━━━━━━━━━━`)
     );

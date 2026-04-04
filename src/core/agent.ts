@@ -1,10 +1,12 @@
 import type { Message } from "../types/index.js";
+import type { LLMResponse } from "./llm.js";
 import { LLMClient } from "./llm.js";
 import { SessionState } from "./session.js";
 import { ToolManager } from "../tools/manager.js";
 import { PersistenceManager } from "./persistence.js";
 import { HistoryCompactor } from "./compactor.js";
 import { EventBus, type Event } from "./eventbus.js";
+import { thinkingEngine } from "./thinking.js";
 import { Logger } from "../utils/logger.js";
 
 export class Agent {
@@ -41,6 +43,9 @@ export class Agent {
   }
 
   async chat(userMessage: string): Promise<string> {
+    const sessionId = `agent-${this.name}-${Date.now()}`;
+    thinkingEngine.startSession(sessionId);
+
     // Emit event: message received
     await this.eventBus.emit({
       type: "agent:message_received",
@@ -63,10 +68,17 @@ export class Agent {
       const messages = this.state.buildMessages();
 
       // Call LLM
-      const { content, toolCalls } = await this.llm.chat(
+      const response: LLMResponse = await this.llm.chat(
         messages,
         toolSchemas.length > 0 ? toolSchemas : undefined
       );
+
+      const { content, toolCalls, thinking } = response;
+
+      // Log thinking process if available
+      if (thinking) {
+        thinkingEngine.addThought(sessionId, "reasoning", thinking, 1);
+      }
 
       // Add assistant response
       this.state.addMessage({
@@ -80,19 +92,42 @@ export class Agent {
         type: "agent:response_generated",
         timestamp: Date.now(),
         source: this.name,
-        data: { response: content, toolCallCount: toolCalls.length },
+        data: { response: content, toolCallCount: toolCalls.length, thinking },
       });
 
       // If no tool calls, we're done
       if (toolCalls.length === 0) {
+        // Display thinking summary
+        thinkingEngine.endSession(sessionId);
+        const summary = thinkingEngine.getSummary(sessionId);
+        if (summary && thinkingEngine.isEnabled()) {
+          Logger.debug(`✅ ${summary}`);
+        }
+        thinkingEngine.clearSession(sessionId);
+
         // Save conversation after each turn
         await this.saveConversation();
         return content;
       }
 
+      // Record tool decision in thinking
+      thinkingEngine.addThought(
+        sessionId,
+        "decision",
+        `Executing ${toolCalls.length} tool(s): ${toolCalls.map((tc) => tc.function.name).join(", ")}`,
+        2
+      );
+
       // Execute tool calls
       for (const toolCall of toolCalls) {
         try {
+          thinkingEngine.addThought(
+            sessionId,
+            "planning",
+            `Preparing to execute: ${toolCall.function.name}`,
+            3
+          );
+
           // Emit event: tool called
           await this.eventBus.emit({
             type: "agent:tool_called",
@@ -104,6 +139,13 @@ export class Agent {
           const result = await this.tools.executeTool(
             toolCall.function.name,
             JSON.parse(toolCall.function.arguments)
+          );
+
+          thinkingEngine.addThought(
+            sessionId,
+            "analysis",
+            `Tool result received: ${result.substring(0, 100)}${result.length > 100 ? "..." : ""}`,
+            3
           );
 
           // Emit event: tool executed
@@ -120,6 +162,13 @@ export class Agent {
             content: `Tool Result: ${result}`,
           });
         } catch (error) {
+          thinkingEngine.addThought(
+            sessionId,
+            "correction",
+            `Tool error: ${String(error)}`,
+            3
+          );
+
           // Emit event: error occurred
           await this.eventBus.emit({
             type: "agent:error_occurred",
@@ -141,7 +190,7 @@ export class Agent {
   private async saveConversation(): Promise<void> {
     try {
       const messages = this.state.getMessages();
-      
+
       // Auto-compact if messages exceed threshold
       if (messages.length > 50) {
         const compacted = await this.compactor.compact(messages, {
@@ -149,14 +198,17 @@ export class Agent {
           summaryThreshold: 20,
           preserveRecent: 10,
         });
-        
+
         if (compacted.length < messages.length) {
           this.state.setMessages(compacted);
           Logger.info(`Auto-compacted to ${compacted.length} messages`);
         }
       }
 
-      await this.persistence.saveConversation(this.name, this.state.getMessages());
+      await this.persistence.saveConversation(
+        this.name,
+        this.state.getMessages()
+      );
     } catch (error) {
       Logger.error(`Failed to save conversation: ${error}`);
     }
@@ -165,17 +217,24 @@ export class Agent {
   async createSnapshot(): Promise<void> {
     try {
       const messages = this.state.getMessages();
-      const snapshot = await this.persistence.createSnapshot(this.name, messages, {
-        messageCount: messages.length,
-        savedAt: new Date().toISOString(),
-      });
+      const snapshot = await this.persistence.createSnapshot(
+        this.name,
+        messages,
+        {
+          messageCount: messages.length,
+          savedAt: new Date().toISOString(),
+        }
+      );
 
       // Emit event: snapshot created
       await this.eventBus.emit({
         type: "persistence:snapshot_created",
         timestamp: Date.now(),
         source: this.name,
-        data: { snapshotId: snapshot.timestamp, messageCount: messages.length },
+        data: {
+          snapshotId: snapshot.timestamp,
+          messageCount: messages.length,
+        },
       });
     } catch (error) {
       Logger.error(`Failed to create snapshot: ${error}`);
@@ -210,5 +269,14 @@ export class Agent {
 
   clearHistory(): void {
     this.state.clear();
+  }
+
+  enableThinking(enabled: boolean): void {
+    this.llm.setThinkingEnabled(enabled);
+    thinkingEngine.setEnabled(enabled);
+  }
+
+  isThinkingEnabled(): boolean {
+    return this.llm.isThinkingEnabled();
   }
 }

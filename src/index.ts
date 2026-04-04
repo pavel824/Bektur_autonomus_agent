@@ -70,14 +70,16 @@ async function main() {
       });
     }
 
-    // Initialize LLM
+    // Initialize LLM with thinking support
+    const enableThinking = config.llm.enableThinking === true;
     const llm = new LLMClient(
       config.llm.apiKey,
       config.llm.model,
       config.llm.temperature,
       config.llm.maxTokens,
       config.llm.apiBase || undefined,
-      config.llm.provider
+      config.llm.provider,
+      enableThinking
     );
 
     // Setup tools
@@ -100,6 +102,12 @@ async function main() {
       persistence,
       eventBus
     );
+
+    // Enable thinking if configured
+    if (enableThinking) {
+      agent.enableThinking(true);
+      Logger.info("🧠 Thinking process enabled - use /thinking to toggle");
+    }
 
     // Run chat loop
     const chatLoop = new ChatLoop(agent);

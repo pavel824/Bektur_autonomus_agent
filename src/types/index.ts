@@ -29,6 +29,7 @@ export interface LLMConfig {
   apiBase?: string | null;
   temperature: number;
   maxTokens: number;
+  enableThinking?: boolean;
 }
 
 export interface AgentConfig {

@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Змейка с Музыкой</title>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #222;
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        h1 { margin-bottom: 10px; }
+        #game-container {
+            position: relative;
+            border: 4px solid #4CAF50;
+            box-shadow: 0 0 20px rgba(76, 175, 80, 0.5);
+        }
+        canvas {
+            display: block;
+            background-color: #111;
+        }
+        #score-board {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+        #controls {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            transition: background 0.3s;
+        }
+        button:hover { background-color: #45a049; }
+        button:disabled { background-color: #555; cursor: not-allowed; }
+        #message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 30px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 2px 2px 4px #000;
+            display: none;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🐍 Змейка</h1>
+    <div id="score-board">Счёт: <span id="score">0</span></div>
+    
+    <div id="game-container">
+        <canvas id="gameCanvas" width="400" height="400"></canvas>
+        <div id="message">Нажмите "Старт"</div>
+    </div>
+
+    <div id="controls">
+        <button id="startBtn">Старт</button>
+        <button id="muteBtn">🔊 Звук</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const messageElement = document.getElementById('message');
+        const startBtn = document.getElementById('startBtn');
+        const muteBtn = document.getElementById('muteBtn');
+
+        const gridSize = 20;
+        const tileCount = canvas.width / gridSize;
+
+        let score = 0;
+        let snake = [{x: 10, y: 10}];
+        let food = {x: 15, y: 15};
+        let dx = 0;
+        let dy = 0;
+        let gameInterval;
+        let isGameRunning = false;
+        let isMuted = false;
+
+        // Audio Context
+        let audioCtx;
+        let bgmOscillators = [];
+        let bgmGain;
+        let bgmInterval;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTone(freq, duration, type = 'square', volume = 0.1) {
+            if (isMuted || !audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function playEatSound() {
+            playTone(600, 0.1, 'sine', 0.2);
+            setTimeout(() => playTone(800, 0.1, 'sine', 0.2), 50);
+        }
+
+        function playGameOverSound() {
+            playTone(300, 0.3, 'sawtooth', 0.2);
+            setTimeout(() => playTone(200, 0.3, 'sawtooth', 0.2), 200);
+            setTimeout(() => playTone(100, 0.5, 'sawtooth', 0.2), 400);
+        }
+
+        // Simple background melody loop
+        const melody = [
+            {f: 261.63, d: 0.2}, {f: 293.66, d: 0.2}, {f: 329.63, d: 0.2}, {f: 349.23, d: 0.2},
+            {f: 392.00, d: 0.2}, {f: 349.23, d: 0.2}, {f: 329.63, d: 0.2}, {f: 293.66, d: 0.2}
+        ];
+        let melodyIndex = 0;
+
+        function startBGM() {
+            if (isMuted || !audioCtx) return;
+            stopBGM();
+            bgmGain = audioCtx.createGain();
+            bgmGain.gain.value = 0.05;
+            bgmGain.connect(audioCtx.destination);
+
+            bgmInterval = setInterval(() => {
+                if (isMuted) return;
+                const note = melody[melodyIndex % melody.length];
+                const osc = audioCtx.createOscillator();
+                osc.type = 'triangle';
+                osc.frequency.value = note.f;
+                osc.connect(bgmGain);
+                osc.start();
+                osc.stop(audioCtx.currentTime + note.d);
+                melodyIndex++;
+            }, 250);
+        }
+
+        function stopBGM() {
+            if (bgmInterval) clearInterval(bgmInterval);
+            bgmInterval = null;
+        }
+
+        function drawGame() {
+            // Move snake
+            const head = {x: snake[0].x + dx, y: snake[0].y + dy};
+
+            // Wall collision
+            if (head.x < 0 || head.x >= tileCount || head.y < 0 || head.y >= tileCount) {
+                gameOver();
+                return;
+            }
+
+            // Self collision
+            for (let i = 0; i < snake.length; i++) {
+                if (head.x === snake[i].x && head.y === snake[i].y) {
+                    gameOver();
+                    return;
+                }
+            }
+
+            snake.unshift(head);
+
+            // Eat food
+            if (head.x === food.x && head.y === food.y) {
+                score += 10;
+                scoreElement.textContent = score;
+                playEatSound();
+                placeFood();
+            } else {
+                snake.pop();
+            }
+
+            // Draw
+            ctx.fillStyle = '#111';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw food
+            ctx.fillStyle = '#ff4444';
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = "red";
+            ctx.fillRect(food.x * gridSize, food.y * gridSize, gridSize - 2, gridSize - 2);
+            ctx.shadowBlur = 0;
+
+            // Draw snake
+            ctx.fillStyle = '#4CAF50';
+            for (let i = 0; i < snake.length; i++) {
+                ctx.fillStyle = i === 0 ? '#66BB6A' : '#4CAF50';
+                ctx.fillRect(snake[i].x * gridSize, snake[i].y * gridSize, gridSize - 2, gridSize - 2);
+            }
+        }
+
+        function placeFood() {
+            food.x = Math.floor(Math.random() * tileCount);
+            food.y = Math.floor(Math.random() * tileCount);
+            // Ensure food doesn't spawn on snake
+            for (let part of snake) {
+                if (part.x === food.x && part.y === food.y) {
+                    placeFood();
+                    break;
+                }
+            }
+        }
+
+        function gameOver() {
+            clearInterval(gameInterval);
+            stopBGM();
+            playGameOverSound();
+            isGameRunning = false;
+            messageElement.style.display = 'block';
+            messageElement.textContent = 'Игра окончена!\nСчёт: ' + score;
+            startBtn.textContent = 'Заново';
+            startBtn.disabled = false;
+        }
+
+        function startGame() {
+            initAudio();
+            if (isGameRunning) return;
+            
+            snake = [{x: 10, y: 10}];
+            score = 0;
+            scoreElement.textContent = score;
+            dx = 1;
+            dy = 0;
+            isGameRunning = true;
+            messageElement.style.display = 'none';
+            startBtn.disabled = true;
+            placeFood();
+            
+            if (gameInterval) clearInterval(gameInterval);
+            gameInterval = setInterval(drawGame, 100);
+            startBGM();
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (!isGameRunning) return;
+            switch(e.key) {
+                case 'ArrowUp': if (dy !== 1) { dx = 0; dy = -1; } break;
+                case 'ArrowDown': if (dy !== -1) { dx = 0; dy = 1; } break;
+                case 'ArrowLeft': if (dx !== 1) { dx = -1; dy = 0; } break;
+                case 'ArrowRight': if (dx !== -1) { dx = 1; dy = 0; } break;
+            }
+        });
+
+        startBtn.addEventListener('click', startGame);
+        
+        muteBtn.addEventListener('click', () => {
+            isMuted = !isMuted;
+            muteBtn.textContent = isMuted ? '🔇 Без звука' : '🔊 Звук';
+            if (isMuted) stopBGM();
+            else if (isGameRunning) startBGM();
+        });
+
+        messageElement.style.display = 'block';
+    </script>
+</body>
+</html>

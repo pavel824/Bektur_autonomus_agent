@@ -1,12 +1,21 @@
 import OpenAI from "openai";
 import type { Message, ToolCall } from "../types/index.js";
 import { Logger } from "../utils/logger.js";
+import { thinkingEngine } from "./thinking.js";
+
+export interface LLMResponse {
+  content: string;
+  toolCalls: ToolCall[];
+  thinking?: string;
+}
 
 export class LLMClient {
   private client: OpenAI;
   private model: string;
   private temperature: number;
   private maxTokens: number;
+  private provider: string;
+  private enableThinking: boolean;
 
   constructor(
     apiKey: string,
@@ -14,11 +23,14 @@ export class LLMClient {
     temperature: number = 0.7,
     maxTokens: number = 2048,
     apiBase?: string,
-    provider?: string
+    provider?: string,
+    enableThinking: boolean = false
   ) {
     this.model = model;
     this.temperature = temperature;
     this.maxTokens = maxTokens;
+    this.provider = provider || "openai";
+    this.enableThinking = enableThinking;
 
     // Default to OpenRouter if not specified
     const baseURL = apiBase || (provider === "openrouter" 
@@ -27,6 +39,7 @@ export class LLMClient {
 
     Logger.debug(`LLM Provider: ${provider || "openai"}`);
     Logger.debug(`Base URL: ${baseURL}`);
+    Logger.debug(`Thinking enabled: ${enableThinking}`);
 
     this.client = new OpenAI({
       apiKey,
@@ -37,9 +50,9 @@ export class LLMClient {
   async chat(
     messages: Message[],
     tools?: any[]
-  ): Promise<{ content: string; toolCalls: ToolCall[] }> {
+  ): Promise<LLMResponse> {
     try {
-      const response = await this.client.chat.completions.create({
+      const requestBody: any = {
         model: this.model,
         messages: messages.map((m) => ({
           role: m.role,
@@ -49,10 +62,43 @@ export class LLMClient {
         max_tokens: this.maxTokens,
         tools: tools,
         tool_choice: tools ? "auto" : undefined,
-      });
+      };
 
-      const content =
-        response.choices[0]?.message?.content || "No response";
+      // Add thinking support for Claude 3.7+
+      if (this.enableThinking && this.model.includes("claude")) {
+        requestBody.thinking = {
+          type: "enabled",
+          budget_tokens: Math.min(this.maxTokens * 0.3, 8000),
+        };
+      }
+
+      const response = await this.client.chat.completions.create(requestBody);
+
+      let thinking: string | undefined;
+      let content = response.choices[0]?.message?.content || "No response";
+
+      // Extract thinking block if present (Claude models)
+      if (
+        response.choices[0]?.message &&
+        "thinking" in response.choices[0].message
+      ) {
+        thinking = (response.choices[0].message as any).thinking;
+        if (thinking) {
+          Logger.debug(`💭 Thinking output received (${thinking.length} chars)`);
+          this.displayThinking(thinking);
+        }
+      }
+
+      // Handle response_format with content blocks (Claude)
+      if (Array.isArray(response.choices[0]?.message?.content)) {
+        const blocks = response.choices[0].message.content;
+        content = blocks
+          .map((block: any) =>
+            "text" in block ? block.text : JSON.stringify(block)
+          )
+          .join("\n");
+      }
+
       const toolCalls: ToolCall[] = [];
 
       // Extract tool calls from response if present
@@ -71,10 +117,37 @@ export class LLMClient {
         }
       }
 
-      return { content, toolCalls };
+      return { content, toolCalls, thinking };
     } catch (error) {
       Logger.error(`LLM call failed: ${error}`);
       throw error;
     }
+  }
+
+  private displayThinking(thinking: string): void {
+    Logger.info("🧠 AI Thinking Process:");
+    
+    // Split thinking into paragraphs for better readability
+    const paragraphs = thinking.split("\n\n").filter((p) => p.trim());
+    
+    paragraphs.forEach((para, index) => {
+      const lines = para.split("\n");
+      lines.forEach((line, lineIndex) => {
+        const isFirst = index === 0 && lineIndex === 0;
+        const prefix = isFirst ? "  💭 " : "     ";
+        Logger.debug(`${prefix}${line.trim()}`);
+      });
+      if (index < paragraphs.length - 1) {
+        Logger.debug("");
+      }
+    });
+  }
+
+  setThinkingEnabled(enabled: boolean): void {
+    this.enableThinking = enabled;
+  }
+
+  isThinkingEnabled(): boolean {
+    return this.enableThinking;
   }
 }

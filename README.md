@@ -50,12 +50,41 @@ npm run dev
 - `/help` - Show available commands
 - `/clear` - Clear conversation history
 - `/history` - Show conversation history
+- `/thinking on` - Enable AI thinking visualization 🧠
+- `/thinking off` - Disable AI thinking visualization
 - `/quit` - Exit the chat
 
 **Snapshot Commands:**
 - `/snapshot save` - Save current conversation snapshot
 - `/snapshot list` - List all snapshots
 - `/snapshot load <index>` - Load snapshot by index
+
+### 🧠 Thinking Process Visualization
+
+See how the AI reasons! Enable thinking visualization to watch the AI's internal reasoning process:
+
+```bash
+# In chat, type:
+/thinking on
+```
+
+When enabled, you'll see:
+- 🤔 **Reasoning** - High-level problem analysis
+- 🔍 **Analysis** - Detailed exploration of the problem
+- ✨ **Decision** - Key decisions made by the AI
+- 📋 **Planning** - Task planning and steps
+- 🔧 **Correction** - Error recovery and adjustments
+
+**Configure globally in `config.user.yaml`:**
+```yaml
+llm:
+  enableThinking: true  # Enable by default
+```
+
+Or enable from environment:
+```bash
+SHOW_THINKING=1 npm run dev
+```
 
 ### Skills System
 
