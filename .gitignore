@@ -6,6 +6,8 @@ dist/
 .env.*.local
 .DS_Store
 default_workspace/config.user.yaml
+default_workspace/conversations/
+default_workspace/snapshots/
 .vscode/
 .idea/
 *.swp

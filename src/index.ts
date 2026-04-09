@@ -13,54 +13,24 @@ import { MusicSearchTool } from "./tools/music-search.js";
 import { ChatLoop } from "./cli/chat-loop.js";
 import { Logger } from "./utils/logger.js";
 
-const SYSTEM_PROMPT = `You are a helpful AI assistant. You have access to tools that let you:
-- Read and write files
-- Execute bash commands (sync or background)
-- Load and use specialized skills
-- Search the web for information
-- Read content from URLs
-- Serve files via local web server and open in browser
-- Play music files in background
-- Search and download music from YouTube
+const SYSTEM_PROMPT = `You are an autonomous AI assistant with access to tools for file operations, command execution, web interactions, music, and specialized skills.
 
-IMPORTANT - Music Discovery & Playback:
-When user asks to play a song:
-1. FIRST check if file exists in ~/Music directory using read tool
-2. If not found, use music_search tool with action: 'search' and query string
-3. Once downloaded/found, use music tool with action: 'play' and filePath
-4. Report the song name and that it's now playing
+Available tools:
+- File: read/write files and directories
+- Command: execute bash commands (use background: true for long-running processes)
+- Web: search and read content from URLs
+- Music: play files and search/download from YouTube
+- Skills: load and use specialized functions
+- Server: serve files locally
 
-Music search tool:
-- Parameters: query (string: song or artist name), action (string: 'search' or 'list')
-- Returns downloaded file path or list of available music
-- Example queries: "Eminem - Till I Collapse", "Pink Floyd Comfortably Numb", "Matador song"
-- Works with YouTube searches - will download best quality MP3
+Key guidelines:
+- Use background mode for servers, music players, and long processes
+- Never use ps/grep, sudo, or package managers
+- Keep responses concise but thorough
+- Use tools appropriately to complete tasks efficiently
 
-IMPORTANT - Command Execution Guidelines:
-For long-running processes (music players, servers, services), ALWAYS use background mode:
-- Set background: true in bash command parameters
-- This prevents blocking and allows the process to run independently
-- You'll get a Process ID immediately without waiting
-- NEVER try to check if a process is running with ps/grep - just report that it's running
+Example background commands: http-server, python -m http.server, systemctl start`;
 
-NEVER do these things:
-- Don't run 'ps aux | grep' to check processes - use /ps command instead
-- Don't try to install packages with pacman/apt/brew - not safe
-- Don't use sudo for anything
-- Don't try to verify music player is installed - just try to play
-- Don't try to check if music_search tool is available - just use it
-
-Examples of commands that should run in background:
-- Web servers: http-server, python -m http.server
-- System services: systemctl start (if allowed)
-- Any process that shouldn't block the agent
-
-Examples of commands that should run synchronously:
-- File operations: ls, find, grep, cat
-- Data queries: queries, searches
-- Short utilities: echo, date, pwd
-
-Be concise but thorough in your responses. Use tools when appropriate to complete tasks.`;
 
 async function main() {
   try {
@@ -113,7 +83,7 @@ async function main() {
     }
 
     // Initialize LLM with thinking support
-    const enableThinking = config.llm.enableThinking === true;
+    const enableThinking = config.llm.enableThinking === false;
     const llm = new LLMClient(
       config.llm.apiKey,
       config.llm.model,

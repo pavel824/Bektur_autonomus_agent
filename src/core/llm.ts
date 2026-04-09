@@ -20,11 +20,11 @@ export class LLMClient {
   constructor(
     apiKey: string,
     model: string = "gpt-4",
-    temperature: number = 0.7,
-    maxTokens: number = 2048,
+    temperature: number = 0.2,
+    maxTokens: number = 10000,
     apiBase?: string,
     provider?: string,
-    enableThinking: boolean = false
+    enableThinking: boolean = true
   ) {
     this.model = model;
     this.temperature = temperature;
@@ -32,7 +32,6 @@ export class LLMClient {
     this.provider = provider || "openai";
     this.enableThinking = enableThinking;
 
-    // Default to OpenRouter if not specified
     const baseURL = apiBase || (provider === "openrouter" 
       ? "https://openrouter.ai/api/v1"
       : "https://api.openai.com/v1");
@@ -64,11 +63,16 @@ export class LLMClient {
         tool_choice: tools ? "auto" : undefined,
       };
 
-      // Add thinking support for Claude 3.7+
       if (this.enableThinking && this.model.includes("claude")) {
         requestBody.thinking = {
           type: "enabled",
           budget_tokens: Math.min(this.maxTokens * 0.3, 8000),
+        };
+      }
+
+      if (this.enableThinking && this.model.includes("qwen")) {
+        requestBody.extra_body = {
+          enable_thinking: true,
         };
       }
 
@@ -77,31 +81,50 @@ export class LLMClient {
       let thinking: string | undefined;
       let content = response.choices[0]?.message?.content || "No response";
 
-      // Extract thinking block if present (Claude models)
-      if (
-        response.choices[0]?.message &&
-        "thinking" in response.choices[0].message
-      ) {
-        thinking = (response.choices[0].message as any).thinking;
-        if (thinking) {
-          Logger.debug(`💭 Thinking output received (${thinking.length} chars)`);
-          this.displayThinking(thinking);
+      // Extract thinking block (Claude)
+      if (response.choices[0]?.message && "thinking" in response.choices[0].message) {
+        const claudeThinking = (response.choices[0].message as any).thinking;
+        if (claudeThinking && typeof claudeThinking === "string" && claudeThinking.length > 0) {
+          thinking = claudeThinking;
+          Logger.info(`💭 Thinking output received (${claudeThinking.length} chars)`);
+          this.displayThinking(claudeThinking);
         }
       }
 
-      // Handle response_format with content blocks (Claude)
+      // Extract reasoning (Qwen)
+      if (this.enableThinking && this.model.includes("qwen") && !thinking) {
+        if (content && content.includes("<think>")) {
+          const thinkMatch = content.match(/<think>([\s\S]*?)<\/think>/);
+          if (thinkMatch && thinkMatch[1]) {
+            const extractedThinking = thinkMatch[1].trim();
+            if (extractedThinking.length > 0) {
+              thinking = extractedThinking;
+              content = content.replace(/<think>[\s\S]*?<\/think>/, "").trim();
+              Logger.info(`💭 Qwen reasoning extracted (${extractedThinking.length} chars)`);
+              this.displayThinking(extractedThinking);
+            }
+          }
+        }
+        
+        if (!thinking && response.choices[0]?.message) {
+          const msg = response.choices[0].message as any;
+          if (msg.reasoning && typeof msg.reasoning === "string" && msg.reasoning.length > 0) {
+            thinking = msg.reasoning;
+            Logger.info(`💭 Qwen reasoning received (${msg.reasoning.length} chars)`);
+            this.displayThinking(msg.reasoning);
+          }
+        }
+      }
+
+      // Handle content blocks (Claude)
       if (Array.isArray(response.choices[0]?.message?.content)) {
         const blocks = response.choices[0].message.content;
         content = blocks
-          .map((block: any) =>
-            "text" in block ? block.text : JSON.stringify(block)
-          )
+          .map((block: any) => "text" in block ? block.text : JSON.stringify(block))
           .join("\n");
       }
 
       const toolCalls: ToolCall[] = [];
-
-      // Extract tool calls from response if present
       if (response.choices[0]?.message?.tool_calls) {
         for (const tc of response.choices[0].message.tool_calls) {
           if (tc.type === "function") {
@@ -124,10 +147,10 @@ export class LLMClient {
     }
   }
 
-  private displayThinking(thinking: string): void {
-    Logger.info("🧠 AI Thinking Process:");
+  private displayThinking(thinking: string | undefined): void {
+    if (!thinking) return;
     
-    // Split thinking into paragraphs for better readability
+    Logger.thinking("AI Thinking Process:");
     const paragraphs = thinking.split("\n\n").filter((p) => p.trim());
     
     paragraphs.forEach((para, index) => {
@@ -135,10 +158,10 @@ export class LLMClient {
       lines.forEach((line, lineIndex) => {
         const isFirst = index === 0 && lineIndex === 0;
         const prefix = isFirst ? "  💭 " : "     ";
-        Logger.debug(`${prefix}${line.trim()}`);
+        Logger.thinking(`${prefix}${line.trim()}`);
       });
       if (index < paragraphs.length - 1) {
-        Logger.debug("");
+        Logger.thinking("");
       }
     });
   }
