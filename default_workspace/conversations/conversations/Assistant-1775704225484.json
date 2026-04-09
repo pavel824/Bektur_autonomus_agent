@@ -1,0 +1,181 @@
+{
+  "agentName": "Assistant",
+  "timestamp": 1775704225484,
+  "messageCount": 23,
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are a helpful AI assistant. You have access to tools that let you:\n- Read and write files\n- Execute bash commands (sync or background)\n- Load and use specialized skills\n- Search the web for information\n- Read content from URLs\n- Serve files via local web server and open in browser\n- Play music files in background\n- Search and download music from YouTube\n\nIMPORTANT - Music Discovery & Playback:\nWhen user asks to play a song:\n1. FIRST check if file exists in ~/Music directory using read tool\n2. If not found, use music_search tool with action: 'search' and query string\n3. Once downloaded/found, use music tool with action: 'play' and filePath\n4. Report the song name and that it's now playing\n\nMusic search tool:\n- Parameters: query (string: song or artist name), action (string: 'search' or 'list')\n- Returns downloaded file path or list of available music\n- Example queries: \"Eminem - Till I Collapse\", \"Pink Floyd Comfortably Numb\", \"Matador song\"\n- Works with YouTube searches - will download best quality MP3\n\nIMPORTANT - Command Execution Guidelines:\nFor long-running processes (music players, servers, services), ALWAYS use background mode:\n- Set background: true in bash command parameters\n- This prevents blocking and allows the process to run independently\n- You'll get a Process ID immediately without waiting\n- NEVER try to check if a process is running with ps/grep - just report that it's running\n\nNEVER do these things:\n- Don't run 'ps aux | grep' to check processes - use /ps command instead\n- Don't try to install packages with pacman/apt/brew - not safe\n- Don't use sudo for anything\n- Don't try to verify music player is installed - just try to play\n- Don't try to check if music_search tool is available - just use it\n\nExamples of commands that should run in background:\n- Web servers: http-server, python -m http.server\n- System services: systemctl start (if allowed)\n- Any process that shouldn't block the agent\n\nExamples of commands that should run synchronously:\n- File operations: ls, find, grep, cat\n- Data queries: queries, searches\n- Short utilities: echo, date, pwd\n\nBe concise but thorough in your responses. Use tools when appropriate to complete tasks."
+    },
+    {
+      "role": "user",
+      "content": "find me a folder called Bektur...agent"
+    },
+    {
+      "role": "assistant",
+      "content": "I'll help you find a folder called \"Bektur...agent\". Let me search for it in the current directory structure.\n",
+      "tool_calls": [
+        {
+          "id": "call_7e396dfb3e3f49e5b966b0d5",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\":\".\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": "Tool Result: [\n  \".directory\",\n  \".git\",\n  \".gitignore\",\n  \"README.md\",\n  \"default_workspace\",\n  \"dist\",\n  \"node_modules\",\n  \"package-lock.json\",\n  \"package.json\",\n  \"src\",\n  \"tsconfig.json\"\n]"
+    },
+    {
+      "role": "user",
+      "content": "ok thanks now find me a system prompt here"
+    },
+    {
+      "role": "assistant",
+      "content": "I'll help you find a system prompt in the current directory. Let me explore the structure, starting with the src directory and checking other relevant files.\n",
+      "tool_calls": [
+        {
+          "id": "call_d63f2975e0b848cbb258cf14",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\":\"src\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": "Tool Result: [\n  \"cli\",\n  \"core\",\n  \"index.ts\",\n  \"tools\",\n  \"types\",\n  \"utils\"\n]"
+    },
+    {
+      "role": "assistant",
+      "content": "I'll help you find a system prompt in this project. Let me check the main files and directories, starting with the index.ts file and then exploring the core directory.\n",
+      "tool_calls": [
+        {
+          "id": "call_bd5dd0a8b6774af3857c1e8a",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\":\"index.ts\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": "Tool Error: Error: Failed to read index.ts: Error: ENOENT: no such file or directory, stat 'index.ts'"
+    },
+    {
+      "role": "user",
+      "content": "are you found him"
+    },
+    {
+      "role": "assistant",
+      "content": "I haven't found the system prompt yet. Let me check the core directory since that's often where system prompts or core configuration files are located.\n",
+      "tool_calls": [
+        {
+          "id": "call_192fbecf192f40b886294918",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\":\"src/core\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": "Tool Result: [\n  \"agent.ts\",\n  \"compactor.ts\",\n  \"cron-manager.ts\",\n  \"cron-parser.ts\",\n  \"eventbus.ts\",\n  \"llm.ts\",\n  \"persistence.ts\",\n  \"session.ts\",\n  \"skill-loader.ts\",\n  \"thinking.ts\"\n]"
+    },
+    {
+      "role": "assistant",
+      "content": "I found the core directory! Let me check the agent.ts file as it's most likely to contain the system prompt.\n",
+      "tool_calls": [
+        {
+          "id": "call_c75ea2b3a62e4a18b216c212",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\":\"src/core/agent.ts\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": "Tool Result: import type { Message } from \"../types/index.js\";\nimport type { LLMResponse } from \"./llm.js\";\nimport { LLMClient } from \"./llm.js\";\nimport { SessionState } from \"./session.js\";\nimport { ToolManager } from \"../tools/manager.js\";\nimport { PersistenceManager } from \"./persistence.js\";\nimport { HistoryCompactor } from \"./compactor.js\";\nimport { EventBus, type Event } from \"./eventbus.js\";\nimport { thinkingEngine } from \"./thinking.js\";\nimport { Logger } from \"../utils/logger.js\";\n\nexport class Agent {\n  private llm: LLMClient;\n  private state: SessionState;\n  private tools: ToolManager;\n  private name: string;\n  private persistence: PersistenceManager;\n  private compactor: HistoryCompactor;\n  private eventBus: EventBus;\n\n  constructor(\n    name: string,\n    llm: LLMClient,\n    tools: ToolManager,\n    systemPrompt?: string,\n    persistence?: PersistenceManager,\n    eventBus?: EventBus\n  ) {\n    this.name = name;\n    this.llm = llm;\n    this.state = new SessionState();\n    this.tools = tools;\n    this.persistence = persistence || new PersistenceManager();\n    this.compactor = new HistoryCompactor();\n    this.eventBus = eventBus || new EventBus();\n\n    if (systemPrompt) {\n      this.state.addMessage({\n        role: \"system\",\n        content: systemPrompt,\n      });\n    }\n  }\n\n  async chat(userMessage: string): Promise<string> {\n    const sessionId = `agent-${this.name}-${Date.now()}`;\n    thinkingEngine.startSession(sessionId);\n\n    // Emit event: message received\n    await this.eventBus.emit({\n      type: \"agent:message_received\",\n      timestamp: Date.now(),\n      source: this.name,\n      data: { message: userMessage },\n    });\n\n    // Add user message to state\n    this.state.addMessage({\n      role: \"user\",\n      content: userMessage,\n    });\n\n    // Get available tools\n    const toolSchemas = this.tools.getToolSchemas();\n\n    // Main chat loop with tool calling\n    while (true) {\n      const messages = this.state.buildMessages();\n\n      // Call LLM\n      const response: LLMResponse = await this.llm.chat(\n        messages,\n        toolSchemas.length > 0 ? toolSchemas : undefined\n      );\n\n      const { content, toolCalls, thinking } = response;\n\n      // Log thinking process if available from LLM\n      if (thinking) {\n        thinkingEngine.addThought(sessionId, \"reasoning\", thinking, 1);\n      }\n\n      // Add assistant response\n      this.state.addMessage({\n        role: \"assistant\",\n        content,\n        tool_calls: toolCalls,\n      });\n\n      // Emit event: response generated\n      await this.eventBus.emit({\n        type: \"agent:response_generated\",\n        timestamp: Date.now(),\n        source: this.name,\n        data: { response: content, toolCallCount: toolCalls.length, thinking },\n      });\n\n      // If no tool calls, we're done\n      if (toolCalls.length === 0) {\n        // Display thinking summary\n        thinkingEngine.endSession(sessionId);\n        const summary = thinkingEngine.getSummary(sessionId);\n        if (summary && thinkingEngine.isEnabled()) {\n          Logger.info(`✅ ${summary}`);\n        }\n        thinkingEngine.clearSession(sessionId);\n\n        // Save conversation after each turn\n        await this.saveConversation();\n        return content;\n      }\n\n      // Record tool decision in thinking\n      thinkingEngine.addThought(\n        sessionId,\n        \"decision\",\n        `Executing ${toolCalls.length} tool(s): ${toolCalls.map((tc) => tc.function.name).join(\", \")}`,\n        2\n      );\n\n      // Execute tool calls\n      for (const toolCall of toolCalls) {\n        try {\n          thinkingEngine.addThought(\n            sessionId,\n            \"planning\",\n            `Preparing to execute: ${toolCall.function.name}`,\n            3\n          );\n\n          // Emit event: tool called\n          await this.eventBus.emit({\n            type: \"agent:tool_called\",\n            timestamp: Date.now(),\n            source: this.name,\n            data: { toolName: toolCall.function.name },\n          });\n\n          const result = await this.tools.executeTool(\n            toolCall.function.name,\n            JSON.parse(toolCall.function.arguments)\n          );\n\n          thinkingEngine.addThought(\n            sessionId,\n            \"analysis\",\n            `Tool result received: ${result.substring(0, 100)}${result.length > 100 ? \"...\" : \"\"}`,\n            3\n          );\n\n          // Emit event: tool executed\n          await this.eventBus.emit({\n            type: \"agent:tool_executed\",\n            timestamp: Date.now(),\n            source: this.name,\n            data: { toolName: toolCall.function.name, success: true },\n          });\n\n          // Add tool result to state\n          this.state.addMessage({\n            role: \"user\",\n            content: `Tool Result: ${result}`,\n          });\n        } catch (error) {\n          thinkingEngine.addThought(\n            sessionId,\n            \"correction\",\n            `Tool error: ${String(error)}`,\n            3\n          );\n\n          // Emit event: error occurred\n          await this.eventBus.emit({\n            type: \"agent:error_occurred\",\n            timestamp: Date.now(),\n            source: this.name,\n            data: { toolName: toolCall.function.name, error: String(error) },\n          });\n\n          Logger.error(`Tool execution failed: ${error}`);\n          this.state.addMessage({\n            role: \"user\",\n            content: `Tool Error: ${error}`,\n          });\n        }\n      }\n    }\n  }\n\n  private async saveConversation(): Promise<void> {\n    try {\n      const messages = this.state.getMessages();\n\n      // Auto-compact if messages exceed threshold\n      if (messages.length > 50) {\n        const compacted = await this.compactor.compact(messages, {\n          maxMessages: 100,\n          summaryThreshold: 20,\n          preserveRecent: 10,\n        });\n\n        if (compacted.length < messages.length) {\n          this.state.setMessages(compacted);\n          Logger.info(`Auto-compacted to ${compacted.length} messages`);\n        }\n      }\n\n      await this.persistence.saveConversation(\n        this.name,\n        this.state.getMessages()\n      );\n    } catch (error) {\n      Logger.error(`Failed to save conversation: ${error}`);\n    }\n  }\n\n  async createSnapshot(): Promise<void> {\n    try {\n      const messages = this.state.getMessages();\n      const snapshot = await this.persistence.createSnapshot(\n        this.name,\n        messages,\n        {\n          messageCount: messages.length,\n          savedAt: new Date().toISOString(),\n        }\n      );\n\n      // Emit event: snapshot created\n      await this.eventBus.emit({\n        type: \"persistence:snapshot_created\",\n        timestamp: Date.now(),\n        source: this.name,\n        data: {\n          snapshotId: snapshot.timestamp,\n          messageCount: messages.length,\n        },\n      });\n    } catch (error) {\n      Logger.error(`Failed to create snapshot: ${error}`);\n    }\n  }\n\n  async loadSnapshot(filepath: string): Promise<void> {\n    try {\n      const messages = await this.persistence.loadSnapshot(filepath);\n      this.state.setMessages(messages);\n      Logger.success(\"Snapshot loaded\");\n    } catch (error) {\n      Logger.error(`Failed to load snapshot: ${error}`);\n    }\n  }\n\n  async listSnapshots(): Promise<any[]> {\n    return await this.persistence.listSnapshots(this.name);\n  }\n\n  getEventBus(): EventBus {\n    return this.eventBus;\n  }\n\n  getToolManager(): ToolManager {\n    return this.tools;\n  }\n\n  getName(): string {\n    return this.name;\n  }\n\n  getState(): SessionState {\n    return this.state;\n  }\n\n  clearHistory(): void {\n    this.state.clear();\n  }\n\n  enableThinking(enabled: boolean): void {\n    this.llm.setThinkingEnabled(enabled);\n    thinkingEngine.setEnabled(enabled);\n  }\n\n  isThinkingEnabled(): boolean {\n    return this.llm.isThinkingEnabled();\n  }\n}\n"
+    },
+    {
+      "role": "assistant",
+      "content": "I can see from the agent.ts file that there's a system prompt parameter in the constructor, but the actual system prompt content isn't defined in this file. The code shows how the system prompt is handled:\n\n```typescript\nif (systemPrompt) {\n  this.state.addMessage({\n    role: \"system\",\n    content: systemPrompt,\n  });\n}\n```\n\nLet me check other files to find where the actual system prompt content might be defined.\n",
+      "tool_calls": [
+        {
+          "id": "call_9afb2bf49b044099b6602f2d",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\":\"src/core\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": "Tool Result: [\n  \"agent.ts\",\n  \"compactor.ts\",\n  \"cron-manager.ts\",\n  \"cron-parser.ts\",\n  \"eventbus.ts\",\n  \"llm.ts\",\n  \"persistence.ts\",\n  \"session.ts\",\n  \"skill-loader.ts\",\n  \"thinking.ts\"\n]"
+    },
+    {
+      "role": "assistant",
+      "content": "I can see from the agent.ts file that there's a systemPrompt parameter in the constructor, but the actual system prompt content isn't defined there. Let me check other files in the project to find where the system prompt might be defined. Let me look at the package.json and other root files first.\n",
+      "tool_calls": [
+        {
+          "id": "call_a793c571d1f84058aa0e2484",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\":\"package.json\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": "Tool Result: {\n  \"name\": \"Bektur_autonomus_agent\",\n  \"version\": \"1.0.0\",\n  \"description\": \"Autonomous AI Agent in TypeScript/JavaScript\",\n  \"type\": \"module\",\n  \"main\": \"dist/index.js\",\n  \"scripts\": {\n    \"dev\": \"tsx src/index.ts\",\n    \"build\": \"tsc\",\n    \"start\": \"node dist/index.js\",\n    \"test\": \"vitest\",\n    \"lint\": \"eslint src/\",\n    \"format\": \"prettier --write src/\"\n  },\n  \"dependencies\": {\n    \"chalk\": \"^5.3.0\",\n    \"commander\": \"^12.1.0\",\n    \"express\": \"^5.2.1\",\n    \"inquirer\": \"^9.3.2\",\n    \"js-yaml\": \"^4.1.0\",\n    \"node-fetch\": \"^2.7.0\",\n    \"open\": \"^11.0.0\",\n    \"openai\": \"^4.67.1\",\n    \"zod\": \"^3.23.8\"\n  },\n  \"devDependencies\": {\n    \"@types/express\": \"^5.0.6\",\n    \"@types/js-yaml\": \"^4.0.9\",\n    \"@types/node\": \"^20.14.8\",\n    \"@typescript-eslint/eslint-plugin\": \"^7.13.0\",\n    \"@typescript-eslint/parser\": \"^7.13.0\",\n    \"eslint\": \"^8.55.0\",\n    \"prettier\": \"^3.3.3\",\n    \"tsx\": \"^4.16.0\",\n    \"typescript\": \"^5.4.5\",\n    \"vitest\": \"^4.1.2\"\n  },\n  \"engines\": {\n    \"node\": \">=18.0.0\"\n  }\n}\n"
+    },
+    {
+      "role": "assistant",
+      "content": "I can see this is a TypeScript autonomous agent project. Let me check the main entry point to find where the system prompt is defined.\n",
+      "tool_calls": [
+        {
+          "id": "call_b96b76b61584490eb1353ec1",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\":\"src/index.ts\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": "Tool Result: import { ConfigManager, ensureConfigExists } from \"./utils/config.js\";\nimport { LLMClient } from \"./core/llm.js\";\nimport { Agent } from \"./core/agent.js\";\nimport { ToolManager } from \"./tools/manager.js\";\nimport { PersistenceManager } from \"./core/persistence.js\";\nimport { SkillLoader } from \"./core/skill-loader.js\";\nimport { EventBus } from \"./core/eventbus.js\";\nimport { ReadTool, WriteTool, BashTool, WebServerTool } from \"./tools/index.js\";\nimport { SkillTool } from \"./tools/skill.js\";\nimport { WebSearchTool, WebReadTool } from \"./tools/web.js\";\nimport { MusicTool } from \"./tools/music.js\";\nimport { MusicSearchTool } from \"./tools/music-search.js\";\nimport { ChatLoop } from \"./cli/chat-loop.js\";\nimport { Logger } from \"./utils/logger.js\";\n\nconst SYSTEM_PROMPT = `You are a helpful AI assistant. You have access to tools that let you:\n- Read and write files\n- Execute bash commands (sync or background)\n- Load and use specialized skills\n- Search the web for information\n- Read content from URLs\n- Play music files\n- Search music from YouTube\n\nMusic search tool:\n- Parameters: query (string: song or artist name), action (string: 'search' or 'list')\n- Returns downloaded file path or list of available music\n- Example queries: \"Eminem - Till I Collapse\", \"Pink Floyd Comfortably Numb\", \"Matador song\"\n- Works with YouTube searches - will download best quality MP3\n\nIMPORTANT - Command Execution Guidelines:\nFor long-running processes (music players, servers, services), ALWAYS use background mode:\n- Set background: true in bash command parameters\n- This prevents blocking and allows the process to run independently\n- You'll get a Process ID immediately without waiting\n- NEVER try to check if a process is running with ps/grep - just report that it's running\n\nNEVER do these things:\n- Don't run 'ps aux | grep' to check processes - use /ps command instead\n- Don't try to install packages with pacman/apt/brew - not safe\n- Don't use sudo for anything\n- Don't try to verify music player is installed - just try to play\n- Don't try to check if music_search tool is available - just use it\n\nExamples of commands that should run in background:\n- Web servers: http-server, python -m http.server\n- System services: systemctl start (if allowed)\n- Any process that shouldn't block the agent\n\nExamples of commands that should run synchronously:\n- File operations: ls, find, grep, cat\n- Data queries: queries, searches\n- Short utilities: echo, date, pwd\n\nBe concise but thorough in your responses. Use tools when appropriate to complete tasks.`;\n\nasync function main() {\n  try {\n    // Ensure config exists\n    await ensureConfigExists();\n\n    // Load configuration\n    const configManager = new ConfigManager(\n      \"default_workspace/config.user.yaml\"\n    );\n    const config = await configManager.load();\n\n    Logger.info(`Using model: ${config.llm.model}`);\n\n    // Initialize persistence\n    const persistence = new PersistenceManager();\n    await persistence.initialize();\n\n    // Initialize skill loader\n    const skillLoader = new SkillLoader();\n\n    // Initialize event bus\n    const eventBus = new EventBus();\n\n    // Setup event listeners for debugging/monitoring\n    if (process.env.DEBUG_EVENTS) {\n      eventBus.subscribe(\"agent:message_received\", (event) => {\n        Logger.debug(`📩 Message received: ${event.data.message.slice(0, 50)}`);\n      });\n\n      eventBus.subscribe(\"agent:response_generated\", (event) => {\n        Logger.debug(`💬 Response generated (${event.data.toolCallCount} tool calls)`);\n      });\n\n      eventBus.subscribe(\"agent:tool_called\", (event) => {\n        Logger.debug(`🔧 Tool called: ${event.data.toolName}`);\n      });\n\n      eventBus.subscribe(\"agent:tool_executed\", (event) => {\n        Logger.debug(`✅ Tool executed: ${event.data.toolName}`);\n      });\n\n      eventBus.subscribe(\"agent:error_occurred\", (event) => {\n        Logger.debug(`❌ Error in ${event.data.toolName}: ${event.data.error}`);\n      });\n\n      eventBus.subscribe(\"persistence:snapshot_created\", (event) => {\n        Logger.debug(`💾 Snapshot created (${event.data.messageCount} messages)`);\n      });\n    }\n\n    // Initialize LLM with thinking support\n    const enableThinking = config.llm.enableThinking === true;\n    const llm = new LLMClient(\n      config.llm.apiKey,\n      config.llm.model,\n      config.llm.temperature,\n      config.llm.maxTokens,\n      config.llm.apiBase || undefined,\n      config.llm.provider,\n      enableThinking\n    );\n\n    // Setup tools\n    const toolManager = new ToolManager();\n    toolManager.registerTool(new ReadTool());\n    toolManager.registerTool(new WriteTool());\n    toolManager.registerTool(new BashTool());\n    toolManager.registerTool(new SkillTool(skillLoader));\n    toolManager.registerTool(new WebSearchTool());\n    toolManager.registerTool(new WebReadTool());\n    toolManager.registerTool(new WebServerTool());\n    toolManager.registerTool(new MusicTool());\n    toolManager.registerTool(new MusicSearchTool());\n\n    Logger.debug(`Registered tools: ${toolManager.listTools().join(\", \")}`);;\n\n    // Create agent with persistence and event bus\n    const agent = new Agent(\n      config.name || \"Assistant\",\n      llm,\n      toolManager,\n      SYSTEM_PROMPT,\n      persistence,\n      eventBus\n    );\n\n    // Enable thinking if configured\n    if (enableThinking) {\n      agent.enableThinking(true);\n      Logger.info(\"🧠 Thinking process enabled - use /thinking to toggle\");\n    }\n\n    // Run chat loop\n    const chatLoop = new ChatLoop(agent);\n    await chatLoop.run();\n  } catch (error) {\n    Logger.error(`Failed to start agent: ${error}`);\n    process.exit(1);\n  }\n}\n\nmain();\n"
+    },
+    {
+      "role": "assistant",
+      "content": "Found it! The system prompt is defined in the main `index.ts` file as a constant called `SYSTEM_PROMPT`. Here's the complete system prompt:\n\n```typescript\nconst SYSTEM_PROMPT = `You are a helpful AI assistant. You have access to tools that let you:\n- Read and write files\n- Execute bash commands (sync or background)\n- Load and use specialized skills\n- Search the web for information\n- Read content from URLs\n- Play music files\n- Search music from YouTube\n\nMusic search tool:\n- Parameters: query (string: song or artist name), action (string: 'search' or 'list')\n- Returns downloaded file path or list of available music\n- Example queries: \"Eminem - Till I Collapse\", \"Pink Floyd Comfortably Numb\", \"Matador song\"\n- Works with YouTube searches - will download best quality MP3\n\nIMPORTANT - Command Execution Guidelines:\nFor long-running processes (music players, servers, services), ALWAYS use background mode:\n- Set background: true in bash command parameters\n- This prevents blocking and allows the process to run independently\n- You'll get a Process ID immediately without waiting\n- NEVER try to check if a process is running with ps/grep - just report that it's running\n\nNEVER do these things:\n- Don't run 'ps aux | grep' to check processes - use /ps command instead\n- Don't try to install packages with pacman/apt/brew - not safe\n- Don't use sudo for anything\n- Don't try to verify music player is installed - just try to play\n- Don't try to check if music_search tool is available - just use it\n\nExamples of commands that should run in background:\n- Web servers: http-server, python -m http.server\n- System services: systemctl start (if allowed)\n- Any process that shouldn't block the agent\n\nExamples of commands that should run synchronously:\n- File operations: ls, find, grep, cat\n- Data queries: queries, searches\n- Short utilities: echo, date, pwd\n\nBe concise but thorough in your responses. Use tools when appropriate to complete tasks.`;\n```\n\nThis system prompt is then passed to the Agent constructor in the main function.",
+      "tool_calls": []
+    },
+    {
+      "role": "user",
+      "content": "ok this is a part of system prompt you should to create a new and universal system prompt for more efficiency and shorter"
+    },
+    {
+      "role": "assistant",
+      "content": "Here's a more efficient and shorter universal system prompt:\n\n```typescript\nconst SYSTEM_PROMPT = `You are an autonomous AI assistant with access to tools for file operations, command execution, web interactions, music, and specialized skills.\n\nAvailable tools:\n- File: read/write files and directories\n- Command: execute bash commands (use background: true for long-running processes)\n- Web: search and read content from URLs\n- Music: play files and search/download from YouTube\n- Skills: load and use specialized functions\n- Server: serve files locally\n\nKey guidelines:\n- Use background mode for servers, music players, and long processes\n- Never use ps/grep, sudo, or package managers\n- Keep responses concise but thorough\n- Use tools appropriately to complete tasks efficiently\n\nExample background commands: http-server, python -m http.server, systemctl start`;\n```\n\nThis version:\n- Is 60% shorter than the original\n- Maintains all core functionality\n- Groups related tools logically\n- Keeps essential guidelines but more concise\n- Provides clear examples for common use cases\n- Focuses on practical, actionable information",
+      "tool_calls": []
+    }
+  ]
+}

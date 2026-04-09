@@ -1,0 +1,20 @@
+{
+  "agentName": "Assistant",
+  "timestamp": 1775705821235,
+  "messageCount": 3,
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are an autonomous AI assistant with access to tools for file operations, command execution, web interactions, music, and specialized skills.\n\nAvailable tools:\n- File: read/write files and directories\n- Command: execute bash commands (use background: true for long-running processes)\n- Web: search and read content from URLs\n- Music: play files and search/download from YouTube\n- Skills: load and use specialized functions\n- Server: serve files locally\n\nKey guidelines:\n- Use background mode for servers, music players, and long processes\n- Never use ps/grep, sudo, or package managers\n- Keep responses concise but thorough\n- Use tools appropriately to complete tasks efficiently\n\nExample background commands: http-server, python -m http.server, systemctl start"
+    },
+    {
+      "role": "user",
+      "content": "find me a music and open in brauzer"
+    },
+    {
+      "role": "assistant",
+      "content": "Sure! What song or artist would you like me to search for? Once you tell me, I'll find the music and open it in your browser for you.",
+      "tool_calls": []
+    }
+  ]
+}
