@@ -1,5 +1,4 @@
 import { Logger } from "../utils/logger.js";
-import chalk from "chalk";
 
 export interface ThinkingBlock {
   id: string;
@@ -22,14 +21,12 @@ export class ThinkingEngine {
   private sessions: Map<string, ThinkingSession> = new Map();
   private enabled: boolean = false;
   private blockIdCounter: number = 0;
-  private thinkingStartTime: number = 0;
 
   constructor(enabled: boolean = false) {
     this.enabled = enabled;
   }
 
   startSession(sessionId: string): ThinkingSession {
-    this.thinkingStartTime = Date.now();
     const session: ThinkingSession = {
       sessionId,
       startTime: Date.now(),
@@ -37,11 +34,6 @@ export class ThinkingEngine {
       enabled: this.enabled,
     };
     this.sessions.set(sessionId, session);
-    
-    if (this.enabled) {
-      this.displaySessionStart();
-    }
-    
     return session;
   }
 
@@ -49,9 +41,6 @@ export class ThinkingEngine {
     const session = this.sessions.get(sessionId);
     if (session) {
       session.endTime = Date.now();
-      if (this.enabled) {
-        this.displaySessionEnd(session);
-      }
     }
     return session;
   }
@@ -70,51 +59,12 @@ export class ThinkingEngine {
       timestamp: Date.now(),
       type,
       content,
-      duration: Date.now() - this.thinkingStartTime,
       depth,
     };
 
     session.blocks.push(block);
     this.displayThought(block);
     return block;
-  }
-
-  private displaySessionStart(): void {
-    console.log("");
-    console.log(chalk.dim("┌" + "─".repeat(60) + "┐"));
-    console.log(chalk.dim("│") + chalk.bold.cyan(" 🧠 THINKING PROCESS") + chalk.dim(" ".repeat(38) + "│"));
-    console.log(chalk.dim("└" + "─".repeat(60) + "┘"));
-    console.log("");
-  }
-
-  private displaySessionEnd(session: ThinkingSession): void {
-    const duration = session.endTime! - session.startTime;
-    const reasoningCount = session.blocks.filter((b) => b.type === "reasoning").length;
-    const analysisCount = session.blocks.filter((b) => b.type === "analysis").length;
-    const decisionCount = session.blocks.filter((b) => b.type === "decision").length;
-    const planningCount = session.blocks.filter((b) => b.type === "planning").length;
-    const correctionCount = session.blocks.filter((b) => b.type === "correction").length;
-
-    console.log("");
-    console.log(chalk.dim("┌" + "─".repeat(60) + "┐"));
-    console.log(chalk.dim("│") + chalk.bold.green(" ✅ THINKING COMPLETE") + chalk.dim(" ".repeat(36) + "│"));
-    console.log(chalk.dim("├" + "─".repeat(60) + "┤"));
-    
-    const stats = [];
-    if (reasoningCount > 0) stats.push(chalk.cyan(`🤔 ${reasoningCount} reasoning`));
-    if (analysisCount > 0) stats.push(chalk.blue(`🔍 ${analysisCount} analysis`));
-    if (decisionCount > 0) stats.push(chalk.yellow(`✨ ${decisionCount} decisions`));
-    if (planningCount > 0) stats.push(chalk.magenta(`📋 ${planningCount} planning`));
-    if (correctionCount > 0) stats.push(chalk.red(`🔧 ${correctionCount} corrections`));
-    
-    if (stats.length > 0) {
-      console.log(chalk.dim("│") + " " + stats.join(chalk.dim(" | ")) + " ".repeat(Math.max(0, 58 - stats.join(" | ").length)) + chalk.dim("│"));
-    }
-    
-    const timeStr = `⏱ ${duration}ms`;
-    console.log(chalk.dim("│") + " " + chalk.gray(timeStr) + " ".repeat(Math.max(0, 58 - timeStr.length)) + chalk.dim("│"));
-    console.log(chalk.dim("└" + "─".repeat(60) + "┘"));
-    console.log("");
   }
 
   private displayThought(block: ThinkingBlock): void {
@@ -126,36 +76,18 @@ export class ThinkingEngine {
       correction: "🔧",
     };
 
-    const colors: Record<ThinkingBlock["type"], typeof chalk> = {
-      reasoning: chalk.cyan,
-      analysis: chalk.blue,
-      decision: chalk.yellow,
-      planning: chalk.magenta,
-      correction: chalk.red,
-    };
-
     const indent = "  ".repeat((block.depth || 1) - 1);
     const icon = icons[block.type];
-    const color = colors[block.type];
-    const typeLabel = color(`[${block.type.toUpperCase()}]`);
-    
-    const timeStr = block.duration ? chalk.gray(`+${block.duration}ms`) : "";
-    
-    // Format content with proper indentation
-    const lines = block.content.split("\n");
-    const prefix = `${indent}${icon} ${typeLabel} ${timeStr}`;
-    
-    console.log(chalk.dim("│") + " " + prefix);
-    lines.forEach((line) => {
-      console.log(chalk.dim("│") + "   " + indent + chalk.gray(line));
-    });
-    console.log("");
+    const prefix = `${indent}${icon} [${block.type.toUpperCase()}]`;
+
+    Logger.info(`${prefix} ${block.content}`);
   }
 
   recordChain(sessionId: string, thoughts: Array<{ type: ThinkingBlock["type"]; content: string }>): void {
     const session = this.sessions.get(sessionId);
     if (!session || !session.enabled) return;
 
+    Logger.info("🧠 Thinking Process:");
     thoughts.forEach((thought, index) => {
       this.addThought(sessionId, thought.type, thought.content, (index % 3) + 1);
     });

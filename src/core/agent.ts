@@ -75,7 +75,7 @@ export class Agent {
 
       const { content, toolCalls, thinking } = response;
 
-      // Log thinking process if available from LLM
+      // Log thinking process if available
       if (thinking) {
         thinkingEngine.addThought(sessionId, "reasoning", thinking, 1);
       }
@@ -101,7 +101,7 @@ export class Agent {
         thinkingEngine.endSession(sessionId);
         const summary = thinkingEngine.getSummary(sessionId);
         if (summary && thinkingEngine.isEnabled()) {
-          Logger.info(`✅ ${summary}`);
+          Logger.debug(`✅ ${summary}`);
         }
         thinkingEngine.clearSession(sessionId);
 
